@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Little Calendar</title>
+<style>
+:root{
+  --paper:#fffaf0;--ink:#493b35;--muted:#9a8174;--line:#eadccd;
+  --accent:#9b5548;--accent-soft:#f3e2d8;--sage:#8a9476;--gold:#d4ad69;
+}
+*{box-sizing:border-box}
+body{margin:0;background:transparent;color:var(--ink);font-family:Georgia,"Times New Roman",serif}
+.calendar{width:100%;max-width:520px;margin:0 auto;padding:16px;background:var(--paper);border:1px solid var(--line);border-radius:18px}
+.topline{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}
+.kicker{font:11px Arial,sans-serif;letter-spacing:2px;text-transform:uppercase;color:var(--muted)}
+h1{font-size:clamp(22px,5vw,30px);font-weight:normal;margin:4px 0 0}
+.nav{display:flex;gap:6px}
+button{font:inherit;cursor:pointer}
+.nav button,.today{border:1px solid var(--line);background:#fffdf8;color:var(--ink);border-radius:10px;min-width:38px;height:38px}
+.nav button:hover,.today:hover{background:var(--accent-soft)}
+.weekdays,.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.weekdays div{text-align:center;font:10px Arial,sans-serif;letter-spacing:1px;color:var(--muted);padding:8px 0}
+.day{min-height:58px;aspect-ratio:1/1;border:1px solid var(--line);border-radius:10px;background:#fffdf8;padding:6px;display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0;text-align:left;color:var(--ink)}
+.day .num{font:12px Arial,sans-serif}
+.day.outside{opacity:.35}
+.day.selected{outline:2px solid var(--accent);background:var(--accent-soft)}
+.day.today-date .num{background:var(--accent);color:white;border-radius:50%;width:21px;height:21px;display:grid;place-items:center}
+.dots{display:flex;gap:3px;flex-wrap:wrap}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--accent)}
+.dot.sage{background:var(--sage)}.dot.gold{background:var(--gold)}
+.selected-panel{margin-top:14px;border-top:1px solid var(--line);padding-top:13px}
+.panel-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+h2{font-size:17px;font-weight:normal;margin:0}
+.today{height:32px;padding:0 10px;font:12px Arial,sans-serif}
+.event-list{display:grid;gap:7px;margin:10px 0}
+.event{border-left:3px solid var(--accent);background:#f7eee5;padding:8px 10px;border-radius:0 9px 9px 0}
+.event.sage{border-color:var(--sage);background:#eff0e8}
+.event.gold{border-color:var(--gold);background:#f7f0df}
+.event-title{font-size:14px}
+.event-meta{font:11px Arial,sans-serif;color:var(--muted);margin-top:4px}
+.event-actions{display:flex;gap:10px;margin-top:6px}
+.event-actions button{border:0;background:none;padding:0;color:var(--accent);font:11px Arial,sans-serif;text-decoration:underline}
+.empty{font:12px Arial,sans-serif;color:var(--muted);padding:8px 0}
+form{margin-top:12px;padding:12px;background:#f8f0e7;border-radius:12px}
+.form-title{font-size:15px;margin-bottom:9px}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+label{display:grid;gap:4px;font:11px Arial,sans-serif;color:var(--muted)}
+input,textarea,select{width:100%;min-width:0;border:1px solid var(--line);border-radius:8px;padding:9px;background:#fffdf8;color:var(--ink);font:13px Arial,sans-serif}
+textarea{resize:vertical;min-height:54px}
+.wide{grid-column:1/-1}
+.form-actions{display:flex;gap:8px;margin-top:9px}
+.save{border:0;background:var(--accent);color:white;border-radius:9px;padding:9px 14px;font:12px Arial,sans-serif}
+.cancel{border:1px solid var(--line);background:#fffdf8;color:var(--ink);border-radius:9px;padding:9px 12px;font:12px Arial,sans-serif}
+.foot{font:10px Arial,sans-serif;color:var(--muted);text-align:center;margin-top:12px;letter-spacing:.5px}
+@media(max-width:380px){.calendar{padding:10px}.day{min-height:43px;padding:4px}.weekdays,.days{gap:3px}.fields{grid-template-columns:1fr}.wide{grid-column:auto}}
+</style>
+</head>
+<body>
+<div class="calendar" id="littleCalendar">
+  <div class="topline">
+    <div><div class="kicker">a little place for your plans</div><h1 id="monthLabel">November 2026</h1></div>
+    <div class="nav"><button type="button" id="prev" aria-label="Previous month">‹</button><button type="button" id="next" aria-label="Next month">›</button></div>
+  </div>
+  <div class="weekdays"><div>SUN</div><div>MON</div><div>TUE</div><div>WED</div><div>THU</div><div>FRI</div><div>SAT</div></div>
+  <div class="days" id="days"></div>
+  <section class="selected-panel">
+    <div class="panel-head"><h2 id="selectedLabel">Selected date</h2><button class="today" id="goToday" type="button">Today</button></div>
+    <div id="eventList" class="event-list" aria-live="polite"></div>
+    <form id="eventForm">
+      <div class="form-title" id="formHeading">Add a little reminder</div>
+      <div class="fields">
+        <label class="wide">What’s happening?<input id="title" maxlength="70" required placeholder="e.g. Biology exam"></label>
+        <label>Starts<input id="start" type="date" required></label>
+        <label>Ends<input id="end" type="date" required></label>
+        <label>Category<select id="color"><option value="rose">Rose</option><option value="sage">Sage</option><option value="gold">Honey</option></select></label>
+        <label class="wide">A note (optional)<textarea id="note" maxlength="240" placeholder="Add a little detail…"></textarea></label>
+      </div>
+      <div class="form-actions"><button class="save" type="submit" id="saveBtn">Save reminder</button><button class="cancel" type="button" id="cancelEdit" hidden>Cancel edit</button></div>
+    </form>
+  </section>
+  <div class="foot">little plans, lovely days ✿</div>
+</div>
+<script>
+(function(){
+ const root=document.getElementById('littleCalendar');
+ if(root.dataset.ready)return;root.dataset.ready='1';
+ const $=id=>document.getElementById(id);
+ const pad=n=>String(n).padStart(2,'0');
+ const key=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+ const fromKey=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+ const today=new Date();let view=new Date(today.getFullYear(),today.getMonth(),1);
+ let selected=key(today),editing=null,events=[];
+ try{events=JSON.parse(localStorage.getItem('littleCalendarEvents')||'[]');if(!Array.isArray(events))events=[];}catch(e){events=[];}
+ const persist=()=>{try{localStorage.setItem('littleCalendarEvents',JSON.stringify(events));}catch(e){alert('Your browser could not save this reminder.');}};
+ const fmt=s=>fromKey(s).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'});
+ function render(){
+  $('monthLabel').textContent=view.toLocaleDateString(undefined,{month:'long',year:'numeric'});
+  const first=new Date(view.getFullYear(),view.getMonth(),1),startDay=first.getDay();
+  const total=Math.ceil((startDay+new Date(view.getFullYear(),view.getMonth()+1,0).getDate())/7)*7;
+  const grid=$('days');grid.innerHTML='';
+  for(let i=0;i<total;i++){
+   const date=new Date(view.getFullYear(),view.getMonth(),i-startDay+1),k=key(date);
+   const b=document.createElement('button');b.type='button';b.className='day'+(date.getMonth()!==view.getMonth()?' outside':'')+(k===selected?' selected':'')+(k===key(today)?' today-date':'');
+   const n=document.createElement('span');n.className='num';n.textContent=date.getDate();b.append(n);
+   const dots=document.createElement('span');dots.className='dots';
+   const active=events.filter(e=>e.start<=k&&e.end>=k).slice(0,4);
+   active.forEach(e=>{const dot=document.createElement('i');dot.className='dot'+(e.color==='sage'?' sage':e.color==='gold'?' gold':'');dots.append(dot);});
+   b.append(dots);b.setAttribute('aria-label',`${fmt(k)}${active.length?' with events':''}`);
+   b.addEventListener('click',()=>{selected=k;if(date.getMonth()!==view.getMonth())view=new Date(date.getFullYear(),date.getMonth(),1);resetForm();render();});
+   grid.append(b);
+  }
+  $('selectedLabel').textContent=fromKey(selected).toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'});
+  renderEvents();
+ }
+ function renderEvents(){
+  const list=$('eventList');list.innerHTML='';
+  const matches=events.filter(e=>e.start<=selected&&e.end>=selected).sort((a,b)=>a.start.localeCompare(b.start));
+  if(!matches.length){const p=document.createElement('div');p.className='empty';p.textContent='Nothing planned here yet. A blank page is a possibility.';list.append(p);return;}
+  matches.forEach(e=>{
+   const card=document.createElement('div');card.className='event'+(e.color==='sage'?' sage':e.color==='gold'?' gold':'');
+   const title=document.createElement('div');title.className='event-title';title.textContent=e.title;card.append(title);
+   const meta=document.createElement('div');meta.className='event-meta';meta.textContent=e.start===e.end?fmt(e.start):`${fmt(e.start)} — ${fmt(e.end)}`;card.append(meta);
+   if(e.note){const note=document.createElement('div');note.className='event-meta';note.textContent=e.note;card.append(note);}
+   const actions=document.createElement('div');actions.className='event-actions';
+   const edit=document.createElement('button');edit.type='button';edit.textContent='Edit';edit.addEventListener('click',()=>loadEdit(e.id));
+   const del=document.createElement('button');del.type='button';del.textContent='Delete';del.addEventListener('click',()=>{if(confirm('Delete this reminder?')){events=events.filter(x=>x.id!==e.id);persist();render();}});
+   actions.append(edit,del);card.append(actions);list.append(card);
+  });
+ }
+ function resetForm(){editing=null;$('eventForm').reset();$('start').value=selected;$('end').value=selected;$('formHeading').textContent='Add a little reminder';$('saveBtn').textContent='Save reminder';$('cancelEdit').hidden=true;}
+ function loadEdit(id){const e=events.find(x=>x.id===id);if(!e)return;editing=id;$('title').value=e.title;$('start').value=e.start;$('end').value=e.end;$('color').value=e.color;$('note').value=e.note||'';$('formHeading').textContent='Edit reminder';$('saveBtn').textContent='Update reminder';$('cancelEdit').hidden=false;}
+ $('eventForm').addEventListener('submit',ev=>{
+  ev.preventDefault();const title=$('title').value.trim(),start=$('start').value,end=$('end').value;
+  if(!title||!start||!end)return;
+  if(end<start){alert('The end date needs to be the same as or later than the start date.');return;}
+  const item={id:editing||String(Date.now())+Math.random(),title,start,end,color:$('color').value,note:$('note').value.trim()};
+  if(editing)events=events.map(e=>e.id===editing?item:e);else events.push(item);
+  persist();selected=start;view=new Date(fromKey(start).getFullYear(),fromKey(start).getMonth(),1);resetForm();render();
+ });
+ $('cancelEdit').addEventListener('click',resetForm);
+ $('prev').addEventListener('click',()=>{view=new Date(view.getFullYear(),view.getMonth()-1,1);render();});
+ $('next').addEventListener('click',()=>{view=new Date(view.getFullYear(),view.getMonth()+1,1);render();});
+ $('goToday').addEventListener('click',()=>{view=new Date(today.getFullYear(),today.getMonth(),1);selected=key(today);resetForm();render();});
+ resetForm();render();
+})();
+</script>
+</body>
+</html>
